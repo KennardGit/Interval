@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chromatic Interval Trainer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+
+  <style>
+    :root{
+      --bg0: #0b1020;
+      --bg1: #0f1630;
+      --card: rgba(255,255,255,0.06);
+      --card2: rgba(255,255,255,0.08);
+      --stroke: rgba(255,255,255,0.14);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.70);
+      --faint: rgba(255,255,255,0.52);
+      --accent: #7dd3fc;
+      --accent2: #a78bfa;
+      --shadow: 0 12px 40px rgba(0,0,0,0.35);
+      --radius: 16px;
+      --mono: ui-monospace, SFMono-Regular, monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root{
+        --bg0: #f6f7fb;
+        --bg1: #eef1fb;
+        --card: rgba(0,0,0,0.04);
+        --card2: rgba(0,0,0,0.06);
+        --stroke: rgba(0,0,0,0.10);
+        --text: rgba(0,0,0,0.90);
+        --muted: rgba(0,0,0,0.66);
+        --faint: rgba(0,0,0,0.50);
+        --shadow: 0 12px 40px rgba(0,0,0,0.12);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    
+    body{
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(1100px 650px at 15% 10%, rgba(125,211,252,0.22), transparent 60%),
+        radial-gradient(900px 600px at 85% 25%, rgba(167,139,250,0.22), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+    }
+
+    .page{
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 28px 18px 54px;
+    }
+
+    header{
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .title{
+      font-size: clamp(20px, 2.4vw, 30px);
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .subtitle{
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 78ch;
+      font-size: 14.5px;
+    }
+
+    .controls{
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      margin-top: 8px;
+      background: linear-gradient(180deg, var(--card2), var(--card));
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .select-wrap{
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    select{
+      appearance: none;
+      font-size: 14px;
+      padding: 9px 36px 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--stroke);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+    }
+    
+    @media (prefers-color-scheme: light) {
+        select { background: rgba(0,0,0,0.05); }
+    }
+
+    .select-wrap::after{
+      content: "▾";
+      position: absolute;
+      right: 12px;
+      pointer-events: none;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .grid{
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 840px){
+      .grid{ grid-template-columns: 1fr 1fr; }
+    }
+
+    .card{
+      background: linear-gradient(180deg, var(--card2), var(--card));
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      overflow: hidden;
+      min-height: 160px;
+    }
+
+    @media (max-width: 600px){
+      .card{ grid-template-columns: 1fr; }
+    }
+
+    .canvas-wrap{
+      background: rgba(125, 125, 125, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid var(--stroke);
+      padding: 10px;
+    }
+
+    @media (max-width: 600px){
+      .canvas-wrap{ 
+        border-right: none; 
+        border-bottom: 1px solid var(--stroke);
+        padding: 20px 0;
+      }
+    }
+    
+    .vf-container {
+        background: white;
+        padding: 5px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .content{
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .topline{
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .iname{
+      font-size: 17px;
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .meta{
+      color: var(--muted);
+      font-size: 13px;
+      font-family: var(--mono);
+      margin-top: -4px;
+    }
+
+    .desc{
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.4;
+      font-size: 13.5px;
+    }
+
+    .traits{
+      margin: 6px 0 0;
+      padding-left: 18px;
+      color: var(--faint);
+      font-size: 13px;
+    }
+    .traits li { margin-bottom: 2px; }
+
+    .actions{
+      margin-top: auto;
+      padding-top: 12px;
+    }
+
+    button{
+      border: 1px solid var(--stroke);
+      background: rgba(125,211,252,0.1);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+    button.playing {
+      background: var(--accent);
+      color: #000;
+    }
+    button:hover{ background: rgba(125,211,252,0.2); }
+
+    .badge{
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--stroke);
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <header>
+      <h1 class="title">Chromatic Interval Trainer</h1>
+      <p class="subtitle">
+        Select a fundamental pitch. Click "Play Sequence" to hear the notes individually, then as a harmony.
+      </p>
+
+      <div class="controls">
+        <label for="rootSelect">Fundamental pitch</label>
+        <div class="select-wrap">
+          <select id="rootSelect">
+            <option value="C">C</option><option value="C#">C#</option><option value="D">D</option>
+            <option value="D#">D#</option><option value="E">E</option><option value="F">F</option>
+            <option value="F#">F#</option><option value="G" selected>G</option><option value="G#">G#</option>
+            <option value="A">A</option><option value="A#">A#</option><option value="B">B</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <main class="grid" id="intervalsContainer"></main>
+  </div>
+
+  <script type="module">
+    import { Factory } from "https://cdn.jsdelivr.net/npm/vexflow@4.2.3/build/esm/entry/vexflow.js";
+
+    const NOTE_ORDER = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    
+    const INTERVALS = [
+      { st: 0, name: "Perfect Unison", q: "Perfect", desc: "Two identical notes. Maximum stability.", traits: ["Grounding", "Merging"] },
+      { st: 1, name: "Minor 2nd", q: "Dissonant", desc: "Sharp, grinding tension. Needs to resolve.", traits: ["Jaws Theme", "Creepy"] },
+      { st: 2, name: "Major 2nd", q: "Dissonant", desc: "Mild tension. Stable enough for steps.", traits: ["Happy Birthday", "Hopeful"] },
+      { st: 3, name: "Minor 3rd", q: "Consonant", desc: "Sad, serious, or melancholic.", traits: ["Greensleeves", "Somber"] },
+      { st: 4, name: "Major 3rd", q: "Consonant", desc: "Bright, happy, and resolved.", traits: ["Doorbell", "When the Saints"] },
+      { st: 5, name: "Perfect 4th", q: "Perfect", desc: "Stable, open, somewhat hollow.", traits: ["Here Comes the Bride", "Fanfare"] },
+      { st: 6, name: "Tritone", q: "Dissonant", desc: "The 'Devil in Music'. Very unstable.", traits: ["Simpsons Theme", "Sinister"] },
+      { st: 7, name: "Perfect 5th", q: "Perfect", desc: "Pure, hollow power. Very stable.", traits: ["Star Wars", "Twinkle Twinkle"] },
+      { st: 8, name: "Minor 6th", q: "Consonant", desc: "Emotional, romantic, longing.", traits: ["The Entertainer", "Love Story"] },
+      { st: 9, name: "Major 6th", q: "Consonant", desc: "Pastoral, innocent, pleasant.", traits: ["NBC Chimes", "My Bonnie"] },
+      { st: 10, name: "Minor 7th", q: "Dissonant", desc: "Jazzy, unresolved tension.", traits: ["Somewhere (West Side)", "Bluesy"] },
+      { st: 11, name: "Major 7th", q: "Dissonant", desc: "Bittersweet, piercing, yearning.", traits: ["Take on Me", "Dreamy"] },
+      { st: 12, name: "Perfect Octave", q: "Perfect", desc: "Complete resolution. Same note, higher.", traits: ["Somewhere over the Rainbow", "Full"] }
+    ];
+
+    let audioCtx = null;
+
+    function getFrequency(noteName, octave) {
+        const noteIndex = NOTE_ORDER.indexOf(noteName);
+        const midi = (octave + 1) * 12 + noteIndex; 
+        return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
+
+    function playTone(freq, type, duration, delay = 0) {
+        if (!audioCtx) return;
+        
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const t = audioCtx.currentTime + delay;
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(0.15, t + 0.05); 
+        gain.gain.exponentialRampToValueAtTime(0.001, t + duration); 
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        
+        osc.start(t);
+        osc.stop(t + duration + 0.1);
+    }
+
+    const container = document.getElementById("intervalsContainer");
+    const rootSelect = document.getElementById("rootSelect");
+
+    function renderApp() {
+        container.innerHTML = "";
+        
+        const rootNote = rootSelect.value;
+        const rootIndex = NOTE_ORDER.indexOf(rootNote);
+        const baseOctave = 4;
+
+        INTERVALS.forEach((interval, index) => {
+            let targetIndex = (rootIndex + interval.st) % 12;
+            let octaveShift = Math.floor((rootIndex + interval.st) / 12);
+            let targetOctave = baseOctave + octaveShift;
+            let targetNote = NOTE_ORDER[targetIndex];
+
+            const canvasId = `vf-${index}`;
+            const btnId = `btn-${index}`;
+            
+            const card = document.createElement("article");
+            card.className = "card";
+            card.innerHTML = `
+                <div class="canvas-wrap">
+                    <div id="${canvasId}" class="vf-container"></div>
+                </div>
+                <div class="content">
+                    <div class="topline">
+                        <h2 class="iname">${interval.name}</h2>
+                        <span class="badge">${interval.st} ST</span>
+                    </div>
+                    <div class="meta">${rootNote}${baseOctave} — ${targetNote}${targetOctave} • ${interval.q}</div>
+                    <p class="desc">${interval.desc}</p>
+                    <ul class="traits">
+                        ${interval.traits.map(t => `<li>${t}</li>`).join('')}
+                    </ul>
+                    <div class="actions">
+                        <button id="${btnId}">
+                            <span>▶ Play Sequence</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+
+            const f1 = getFrequency(rootNote, baseOctave);
+            const f2 = getFrequency(targetNote, targetOctave);
+            
+            document.getElementById(btnId).addEventListener("click", (e) => {
+                initAudio();
+                const btn = e.currentTarget;
+                btn.classList.add('playing');
+                
+                // Melodic: Note 1 then Note 2
+                playTone(f1, 'triangle', 0.6, 0);
+                playTone(f2, 'sine', 0.6, 0.6);
+                
+                // Harmonic: Together
+                playTone(f1, 'triangle', 1.2, 1.3);
+                playTone(f2, 'sine', 1.2, 1.3);
+
+                setTimeout(() => btn.classList.remove('playing'), 2500);
+            });
+
+            try {
+                const vf = new Factory({ renderer: { elementId: canvasId, width: 120, height: 100 } });
+                const score = vf.EasyScore();
+                const system = vf.System();
+
+                const n1 = rootNote + baseOctave;
+                const n2 = targetNote + targetOctave;
+                const chordString = `(${n1} ${n2})/w`;
+
+                system.addStave({
+                    voices: [ score.voice(score.notes(chordString, { clef: 'treble' })) ]
+                }).addClef('treble');
+                
+                vf.draw();
+            } catch (err) {
+                document.getElementById(canvasId).innerText = "Notation Error";
+            }
+        });
+    }
+
+    rootSelect.addEventListener("change", renderApp);
+    renderApp();
+  </script>
+</body>
+</html>
